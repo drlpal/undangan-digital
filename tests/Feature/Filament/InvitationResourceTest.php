@@ -160,15 +160,29 @@ it('optimizes uploaded og_image and gallery images through ImageOptimizerService
     expect($svgPath)->toStartWith('invitations/galeri-test/illustrations/')->toEndWith('.svg');
 });
 
-it('displays read-only preview, link generator, and rsvp portal urls on the edit page', function () {
+it('displays clickable and copyable preview, link generator, and rsvp portal urls on the edit page', function () {
     $admin = User::factory()->admin()->create();
     $invitation = Invitation::factory()->create(['slug' => 'rizky-nadya']);
 
+    $previewUrl = url('/rizky-nadya');
+    $generatorUrl = url('/tools/generator/rizky-nadya');
+    $rsvpUrl = url("/klien/rsvp/{$invitation->client_dashboard_token}");
+
     Livewire::actingAs($admin)
         ->test(EditInvitation::class, ['record' => $invitation->getKey()])
-        ->assertSee(url('/rizky-nadya'))
-        ->assertSee(url('/tools/generator/rizky-nadya'))
-        ->assertSee(url("/klien/rsvp/{$invitation->client_dashboard_token}"));
+        ->assertSee($previewUrl)
+        ->assertSee($generatorUrl)
+        ->assertSee($rsvpUrl)
+        ->assertSee('href="'.$previewUrl.'"', escape: false)
+        ->assertSee('href="'.$generatorUrl.'"', escape: false)
+        ->assertSee('href="'.$rsvpUrl.'"', escape: false)
+        ->assertSee('target="_blank"', escape: false)
+        ->assertSee('Buka')
+        ->assertSee('Salin')
+        ->assertSee('execCommand', escape: false)
+        ->assertSee('Tautan preview disalin!')
+        ->assertSee('Tautan link generator disalin!')
+        ->assertSee('Tautan portal RSVP disalin!');
 });
 
 it('replicates an invitation with unique slug, copied media, events, and gifts without copying guests or rsvps', function () {

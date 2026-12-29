@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Invitations\Schemas;
 use App\Models\Invitation;
 use App\Services\ImageOptimizerService;
 use App\Services\ThemeRegistry;
+use Closure;
+use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -22,7 +24,9 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontFamily;
+use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -371,33 +375,104 @@ class InvitationForm
                             ->state('Simpan undangan terlebih dahulu untuk menghasilkan tautan Preview, Link Generator, dan Portal RSVP Klien.')
                             ->visible(fn (?Invitation $record): bool => $record === null),
 
-                        TextEntry::make('preview_url')
-                            ->label('Tautan Preview Undangan')
-                            ->icon(Heroicon::OutlinedEye)
-                            ->fontFamily(FontFamily::Mono)
-                            ->copyable()
-                            ->copyMessage('Tautan preview disalin!')
-                            ->state(fn (Invitation $record): string => $record->previewUrl())
-                            ->visible(fn (?Invitation $record): bool => $record !== null),
+                        self::clientQuickLinkEntry(
+                            name: 'preview_url',
+                            label: 'Tautan Preview Undangan',
+                            icon: Heroicon::OutlinedEye,
+                            copiedMessage: 'Tautan preview disalin!',
+                            urlResolver: static fn (Invitation $record): string => $record->previewUrl(),
+                        ),
 
-                        TextEntry::make('link_generator_url')
-                            ->label('Tautan Link Generator Tamu')
-                            ->icon(Heroicon::OutlinedLink)
-                            ->fontFamily(FontFamily::Mono)
-                            ->copyable()
-                            ->copyMessage('Tautan link generator disalin!')
-                            ->state(fn (Invitation $record): string => $record->linkGeneratorUrl())
-                            ->visible(fn (?Invitation $record): bool => $record !== null),
+                        self::clientQuickLinkEntry(
+                            name: 'link_generator_url',
+                            label: 'Tautan Link Generator Tamu',
+                            icon: Heroicon::OutlinedLink,
+                            copiedMessage: 'Tautan link generator disalin!',
+                            urlResolver: static fn (Invitation $record): string => $record->linkGeneratorUrl(),
+                        ),
 
-                        TextEntry::make('rsvp_portal_url')
-                            ->label('Tautan Portal RSVP Klien')
-                            ->icon(Heroicon::OutlinedClipboardDocumentList)
-                            ->fontFamily(FontFamily::Mono)
-                            ->copyable()
-                            ->copyMessage('Tautan portal RSVP disalin!')
-                            ->state(fn (Invitation $record): string => $record->rsvpPortalUrl())
-                            ->visible(fn (?Invitation $record): bool => $record !== null),
+                        self::clientQuickLinkEntry(
+                            name: 'rsvp_portal_url',
+                            label: 'Tautan Portal RSVP Klien',
+                            icon: Heroicon::OutlinedClipboardDocumentList,
+                            copiedMessage: 'Tautan portal RSVP disalin!',
+                            urlResolver: static fn (Invitation $record): string => $record->rsvpPortalUrl(),
+                        ),
                     ]),
+            ]);
+    }
+
+    private static function clientQuickLinkEntry(
+        string $name,
+        string $label,
+        Heroicon $icon,
+        string $copiedMessage,
+        Closure $urlResolver,
+    ): TextEntry {
+        return TextEntry::make($name)
+            ->label($label)
+            ->icon($icon)
+            ->color('primary')
+            ->fontFamily(FontFamily::Mono)
+            ->extraAttributes(['class' => 'break-all'])
+            ->state(static fn (?Invitation $record): ?string => $record !== null ? $urlResolver($record) : null)
+            ->url(static fn (?Invitation $record): ?string => $record !== null ? $urlResolver($record) : null, shouldOpenInNewTab: true)
+            ->visible(static fn (?Invitation $record): bool => $record !== null)
+            ->afterContent([
+                Action::make("open_{$name}")
+                    ->label('Buka')
+                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                    ->button()
+                    ->size(Size::Small)
+                    ->color('gray')
+                    ->url(static fn (?Invitation $record): ?string => $record !== null ? $urlResolver($record) : null, shouldOpenInNewTab: true),
+
+                Action::make("copy_{$name}")
+                    ->label('Salin')
+                    ->icon(Heroicon::OutlinedClipboardDocument)
+                    ->button()
+                    ->size(Size::Small)
+                    ->color('gray')
+                    ->alpineClickHandler(static function (?Invitation $record) use ($urlResolver, $copiedMessage): string {
+                        if ($record === null) {
+                            return '';
+                        }
+
+                        $urlJs = Js::from($urlResolver($record));
+                        $messageJs = Js::from($copiedMessage);
+
+                        return <<<JS
+                            (() => {
+                                const text = {$urlJs};
+                                const message = {$messageJs};
+                                const notify = () => \$tooltip(message, { theme: \$store.theme, timeout: 2000 });
+                                const fallbackCopy = () => {
+                                    const textarea = document.createElement('textarea');
+                                    textarea.value = text;
+                                    textarea.setAttribute('readonly', '');
+                                    textarea.style.position = 'fixed';
+                                    textarea.style.opacity = '0';
+                                    document.body.appendChild(textarea);
+                                    textarea.select();
+                                    try {
+                                        document.execCommand('copy');
+                                        notify();
+                                    } finally {
+                                        document.body.removeChild(textarea);
+                                    }
+                                };
+
+                                if (window.navigator.clipboard && window.isSecureContext) {
+                                    window.navigator.clipboard.writeText(text)
+                                        .then(notify)
+                                        .catch(fallbackCopy);
+                                    return;
+                                }
+
+                                fallbackCopy();
+                            })()
+                            JS;
+                    }),
             ]);
     }
 
