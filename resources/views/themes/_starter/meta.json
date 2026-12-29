@@ -1,0 +1,11 @@
+{
+  "theme_id": "_starter",
+  "display_name": "Starter Theme (Boilerplate)",
+  "version": "1.0.0",
+  "category": "editorial",
+  "eligible_packages": ["essential", "signature", "exclusive"],
+  "supports_no_photo": true,
+  "demo_slug": "demo-starter",
+  "thumbnail_path": "images/themes/_starter/thumbnail.webp",
+  "is_active_in_catalog": false
+}

@@ -1,0 +1,11 @@
+{
+  "theme_id": "adat-kutai-v1",
+  "display_name": "Adat Kutai Modern",
+  "version": "1.0.0",
+  "category": "adat-modern",
+  "eligible_packages": ["signature", "exclusive"],
+  "supports_no_photo": true,
+  "demo_slug": "demo-adat-kutai",
+  "thumbnail_path": "images/themes/adat-kutai-v1/thumbnail.webp",
+  "is_active_in_catalog": true
+}

@@ -1,0 +1,5 @@
+{
+    "name": "laravel-boost",
+    "displayName": "Laravel Boost",
+    "description": "Project-local Laravel Boost MCP server for database schema inspection, read-only SQL queries, logs, and Laravel documentation search."
+}
